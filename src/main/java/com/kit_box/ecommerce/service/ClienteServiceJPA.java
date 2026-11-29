@@ -29,21 +29,6 @@ public class ClienteServiceJPA implements ClienteService {
     return clienteRepository.save(cliente);
   }
 
-  // ACTUALIZAR CLIENTE
-  /*@Override
-  public Cliente update(Long id, Cliente cliente) {
-
-    Optional<Cliente> clienteExistente = clienteRepository.findById(id);
-
-    if (clienteExistente.isPresent()) {
-
-      cliente.setId(id);
-
-      return clienteRepository.save(cliente);
-    }
-
-    return null;
-  }*/
 
   @Override
   public Cliente update(Long id, Cliente datosNuevos) {
@@ -73,10 +58,6 @@ public class ClienteServiceJPA implements ClienteService {
 
     if (datosNuevos.getDireccion() != null && !datosNuevos.getDireccion().isBlank()) {
       clienteExistente.setDireccion(datosNuevos.getDireccion().trim());
-    }
-
-    if (datosNuevos.getRol() != null) {
-      clienteExistente.setRol(datosNuevos.getRol());
     }
 
     // Solo actualiza y encripta la contraseña si el usuario envió una nueva

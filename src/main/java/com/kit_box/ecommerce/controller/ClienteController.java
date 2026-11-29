@@ -8,6 +8,7 @@ import com.kit_box.ecommerce.service.ClienteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 
@@ -23,41 +24,26 @@ public class ClienteController {
     this.clienteService = clienteService;
   }
 
-  // REGISTRAR CLIENTE
-  /*@PostMapping
-  public ResponseEntity<Cliente> save( Cliente cliente) {
-
-   return ResponseEntity.ok().body(clienteService.save(cliente));
-  }*/
-
- /* @PostMapping
-  public ResponseEntity<ClienteDto> save(@RequestBody ClienteDto clienteDto) {
-    Cliente cliente = clienteDto.toEntity();
-    Cliente clienteGuardado = clienteService.save(cliente);
-    return ResponseEntity.status(HttpStatus.CREATED).body(fromEntity(clienteGuardado));
-  }*/
-
-  // ACTUALIZAR CLIENTE
-  /*@PutMapping("/{id}")
-  public ResponseEntity<ClienteDto> update(
-      @PathVariable Long id,
-      @RequestBody ClienteDto clienteDto) {
-
-    Cliente cliente = clienteDto.toEntity();
-
-    Cliente clienteActualizado = clienteService.update(id, cliente);
-
-    if (clienteActualizado == null) {
-      return ResponseEntity.notFound().build();
+  private boolean puedeModificar(Long id, Authentication authentication) {
+    boolean esAdmin = authentication.getAuthorities().stream()
+            .anyMatch(permiso -> permiso.getAuthority().equals("ROLE_ADMIN"));
+    if (esAdmin) {
+      return true;
     }
-
-    return ResponseEntity.ok(fromEntity(clienteActualizado));
-  }*/
+    return clienteService.findById(id)
+            .map(cliente -> cliente.getCorreo().equalsIgnoreCase(authentication.getName()))
+            .orElse(false);
+  }
   // ACTUALIZAR CLIENTE
   @PutMapping("/{id}")
   public ResponseEntity<?> update(
           @PathVariable Long id,
-          @RequestBody ClienteDto clienteDto) {
+          @RequestBody ClienteDto clienteDto,
+          Authentication authentication) {
+
+    if (!puedeModificar(id, authentication)) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    }
 
     // Validar que el correo nuevo no esté ocupado por otro cliente
     if (clienteDto.getCorreo() != null && !clienteDto.getCorreo().isBlank()) {
@@ -113,8 +99,11 @@ public class ClienteController {
 
   // ELIMINAR CLIENTE
   @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(@PathVariable Long id) {
+  public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
 
+    if (!puedeModificar(id, authentication)) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    }
     if (clienteService.findById(id).isEmpty()) {
       return ResponseEntity.notFound().build();
     }

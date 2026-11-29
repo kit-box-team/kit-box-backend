@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/auth")
@@ -36,14 +38,21 @@ public class AuthController {
         this.jwtUtil = jwtUtil;
     }
     @PostMapping("/register")
-    public String register(@RequestBody ClienteDto  clienteDto) {
+    public ResponseEntity<String> register(@RequestBody ClienteDto clienteDto) {
+        String correo = clienteDto.getCorreo().trim().toLowerCase();
+
+        if (clienteRepository.findByCorreo(correo).isPresent()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Este correo ya está registrado.");
+        }
+
         Cliente cliente = clienteDto.toEntity();
-        //cliente.setCorreo(requestDTO.getUsername());
+        cliente.setCorreo(correo);
         cliente.setContrasenia(passwordEncoder.encode(clienteDto.getContrasenia()));
         cliente.setRol(Rol.USER);
         clienteRepository.save(cliente);
-        return "Usuario Registrado";
 
+        return ResponseEntity.status(HttpStatus.CREATED).body("Usuario Registrado");
     }
 
     @PostMapping("/login")
